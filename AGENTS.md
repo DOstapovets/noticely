@@ -90,6 +90,20 @@ every day as well as on each push, so a release that changes the API turns `main
 red. Issues labeled `claude-code` come from `claude-code-releases.yml`, which reads
 each release's CHANGELOG against the code: `breaking` ones first.
 
+### Older Claude Code
+
+`engines["claude-code"]` in `plugin.json` (`>=2.1.326`) is the oldest Claude Code
+the plugin runs on, and CI's `floor` job validates and tests on exactly that
+version. A Claude Code below it, from 2.1.323, installs the newest release whose
+range it fits, found by the `noticely--vX.Y.Z` tags `release-please.yml` adds. What
+an older build does with an API it lacks decides how to adopt one:
+
+- **An event name or an element prop** (`maxLines` before 2.1.326): the module, or
+  the whole tree, is refused, and the pane draws nothing. Raise the range to the
+  release that brought it, in the same commit.
+- **A method on `$`**: the module loads and the call throws a `TypeError`. Where the
+  plugin can do without it, a `try`/`catch` keeps the range where it is.
+
 Two hooks in `.claude/settings.json` enforce some of this for Claude Code sessions in
 the repository. The scripts are in `.claude/hooks/`:
 

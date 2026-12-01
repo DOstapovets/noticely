@@ -7,7 +7,7 @@ Five GitHub workflows back this up:
 
 | Workflow | Runs on | Does |
 | --- | --- | --- |
-| `checks.yml` | every PR, every push to `main`, daily | `claude plugin validate .` and `claude plugin test .` on Claude Code `stable` and `latest`; a type error `validate` reports fails it |
+| `checks.yml` | every PR, every push to `main`, daily | `claude plugin validate .` and `claude plugin test .` on Claude Code `stable`, `latest` and the oldest one `plugin.json`'s `engines` range lets in; a type error `validate` reports fails it |
 | `claude-code-releases.yml` | daily | reads the CHANGELOG of each Claude Code version published since its last run against the plugin, and opens `claude-code` issues: one per breaking change (also labeled `breaking`), one per run for what the plugin could use (`enhancement`) |
 | `commitlint.yml` | every PR, every push to `main` | lints each commit message (`commitlint.config.mjs`) |
 | `pr-title.yml` | PRs | requires the title to be a Conventional Commits subject |
@@ -116,7 +116,9 @@ hand.** [release-please](https://github.com/googleapis/release-please) maintains
   | a `BREAKING CHANGE:` footer or a `!` after the type | minor while the version is `0.x` (`bump-minor-pre-major`) |
 
 - Merging the release PR is the release: it tags `vX.Y.Z` and publishes a GitHub
-  Release with the changelog. Merge it when you want the version out. Further merges
+  Release with the changelog. The workflow then tags the same commit
+  `noticely--vX.Y.Z`, the name Claude Code looks for when a build below a later
+  release's `engines` range needs this one. Merge it when you want the version out. Further merges
   to `main` before that only update it.
 - The configuration is in `release-please-config.json`. `bootstrap-sha` keeps the
   first release PR from walking the history from before 0.20.0.
