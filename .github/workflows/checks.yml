@@ -23,14 +23,21 @@ jobs:
       matrix:
         # latest: a change in the API turns this red before it reaches most users.
         # stable: what most users run, which an API too new for them breaks.
-        channel: [stable, latest]
+        # floor: the oldest Claude Code plugin.json's engines range lets in; code that
+        # takes a newer API without raising that range turns this red.
+        channel: [floor, stable, latest]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: lts/*
       # Neither command needs a login.
-      - run: npm install --global @anthropic-ai/claude-code@${{ matrix.channel }}
+      - run: |
+          version=$CHANNEL
+          if [ "$CHANNEL" = floor ]; then version=$(jq -r '.engines["claude-code"] | ltrimstr(">=")' .claude-plugin/plugin.json); fi
+          npm install --global "@anthropic-ai/claude-code@$version"
+        env:
+          CHANNEL: ${{ matrix.channel }}
       - run: claude --version
       # validate type-checks the hooks module against this engine's API, but reports
       # each finding as a warning. --strict would also fail on the CLAUDE.md warning,
