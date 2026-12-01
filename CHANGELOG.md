@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.30.0](https://github.com/DOstapovets/noticely/compare/v0.29.0...v0.30.0) (2026-12-01)
+
+
+### Features
+
+* **#54:** need Claude Code 2.1.326 and let it cut a card's detail at three lines ([546ff1f](https://github.com/DOstapovets/noticely/commit/546ff1f39ea5c63f875d38a9377c10664b7b5d99)), closes [#54](https://github.com/DOstapovets/noticely/issues/54)
+
 ## [0.29.0](https://github.com/DOstapovets/noticely/compare/v0.28.1...v0.29.0) (2026-12-01)
 
 
