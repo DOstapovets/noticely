@@ -111,6 +111,9 @@ const engine = (on: On, stored?: Record<string, unknown>) => {
     installed: null as string | null,
     main: '0.27.0' as string | null,
     fetched: [] as string[],
+    // The engines range main's plugin.json states, if any, and the Claude Code the session runs on.
+    mainEngines: undefined as string | undefined,
+    claudeCode: '2.1.326',
     // Each `claude plugin ...` run, and what the update commands print as they exit 1, if they do.
     plugin: [] as (readonly string[])[],
     updateFail: null as string | null,
@@ -122,9 +125,19 @@ const engine = (on: On, stored?: Record<string, unknown>) => {
       value:
         seen.main === null
           ? { status: 404, ok: false, headers: {}, text: '404: Not Found' }
-          : { status: 200, ok: true, headers: {}, text: JSON.stringify({ name: 'noticely', version: seen.main }) },
+          : {
+              status: 200,
+              ok: true,
+              headers: {},
+              text: JSON.stringify({
+                name: 'noticely',
+                version: seen.main,
+                ...(seen.mainEngines ? { engines: { 'claude-code': seen.mainEngines } } : {}),
+              }),
+            },
     }
   })
+  on('session.version', () => ({ value: { version: seen.claudeCode, base: seen.claudeCode } }))
   const OLD_STORE_DIR = '/home/.claude/plugins/store'
   on('fs.list', (_, e) => ({
     value:
@@ -2086,7 +2099,7 @@ test('the offer follows main and the version installed while the session runs, c
   await ui.unmount()
 })
 
-test('nothing is offered when the version is current, not from the marketplace, or updates are off', async ($, on) => {
+test('nothing is offered when the version is current, not from the marketplace, too new for this Claude Code, or updates are off', async ($, on) => {
   const seen = engine(on)
   const offered = async () => {
     await $.session.start(start('/proj/a'))
@@ -2122,6 +2135,15 @@ test('nothing is offered when the version is current, not from the marketplace, 
   expect(seen.plugin).toHaveLength(listed)
   expect(seen.fetched).toHaveLength(fetched)
   expect(seen.toasts.filter(told)).toEqual([])
+
+  // main needs a newer Claude Code than this one: `plugin update` would keep 0.27.0.
+  delete seen.env.DISABLE_AUTOUPDATER
+  seen.mainEngines = '>=2.1.330'
+  expect(await offered()).toBe(false)
+  expect(seen.toasts.filter(told)).toEqual([])
+  // This one is new enough.
+  seen.claudeCode = '2.1.330'
+  expect(await offered()).toBe(true)
 })
 
 test('a background session does not look for a newer version', async ($, on) => {

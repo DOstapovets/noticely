@@ -73,12 +73,22 @@ export async function checkUpdate($: Api) {
   }
 
   const fetched = await $.http.fetch(MANIFEST).catch(() => undefined)
-  const out = (json(fetched?.ok ? fetched.text : '') as { version?: unknown } | undefined)?.version
+  const manifest = json(fetched?.ok ? fetched.text : '') as { version?: unknown; engines?: { 'claude-code'?: unknown } } | undefined
+  const out = manifest?.version
   if (typeof out !== 'string') {
     return
   }
-  // Installed meanwhile, from another session or the terminal: the offer goes.
-  if (!newer(out, installed)) {
+  // main may need a newer Claude Code than this one, which `plugin update` then passes over.
+  // shortcut: reads only a ">=x.y.z" range, the one form plugin.json uses; parse more if that changes.
+  const floor = manifest?.engines?.['claude-code']
+  const running = await $.session.version().then(
+    v => v.base ?? v.version,
+    () => undefined,
+  )
+  const tooNew = typeof floor === 'string' && floor.startsWith('>=') && !!running && newer(floor.slice(2), running)
+  // Installed meanwhile, from another session or the terminal, or out of this Claude Code's
+  // reach: the offer goes.
+  if (!newer(out, installed) || tooNew) {
     if (await read($, latest)) await update($, latest, () => null)
     return
   }
