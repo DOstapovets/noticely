@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.29.0](https://github.com/DOstapovets/noticely/compare/v0.28.1...v0.29.0) (2026-12-01)
+
+
+### Features
+
+* an entry whose pull request merged moves to the Completed tab ([737ba26](https://github.com/DOstapovets/noticely/commit/737ba26a39511041eba4159f78e0da2e4c2bfc17))
+
+
+### Bug Fixes
+
+* the ↑ toast names the version installed, not the one offered ([23de067](https://github.com/DOstapovets/noticely/commit/23de067bcc3703a782cbbcb91ef13c64b7aa1850))
+* the pane offers no version this Claude Code cannot load ([4d277c1](https://github.com/DOstapovets/noticely/commit/4d277c11076f0fe5332c2e27e9a3a2e3b107ce87))
+* the pane's update offer follows main while a session runs ([6e8ce4f](https://github.com/DOstapovets/noticely/commit/6e8ce4f32dbb98e46e0c74e651ae7a201db42373))
+
 ## [0.28.1](https://github.com/DOstapovets/noticely/compare/v0.28.0...v0.28.1) (2026-11-24)
 
 
