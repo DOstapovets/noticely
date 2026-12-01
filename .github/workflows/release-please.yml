@@ -18,3 +18,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: googleapis/release-please-action@v5
+        id: release
+      # Claude Code finds a plugin's earlier releases by tags named <plugin>--v<version>:
+      # a build below a later release's engines range installs this one through it.
+      # The vX.Y.Z tag stays as it is, since release-please reads the last release from it.
+      - if: ${{ steps.release.outputs.release_created }}
+        run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/noticely--$TAG" -f "sha=$SHA"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag_name }}
+          SHA: ${{ steps.release.outputs.sha }}
