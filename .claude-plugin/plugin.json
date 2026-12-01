@@ -6,6 +6,9 @@
     "name": "Dmytro Ostapovets"
   },
   "license": "SEE LICENSE IN LICENSE",
+  "engines": {
+    "claude-code": ">=2.1.326"
+  },
   "keywords": [
     "issues",
     "github",
