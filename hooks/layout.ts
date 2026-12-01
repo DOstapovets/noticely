@@ -108,11 +108,14 @@ export const clip = (value: string, max: number) => (value.length > max ? `${val
 export const LIMITS = { title: 200, detail: 4000, file: 500 } as const
 
 // The rows `text` takes wrapped at `width`, word by word, a word wider than a row broken.
-export const wrappedRows = (text: string, width: number) => {
+// Past `most` rows it stops counting: a 4000-character detail would otherwise be walked whole.
+export const wrappedRows = (text: string, width: number, most = Infinity) => {
   let rows = 1
   let used = 0
 
-  for (const word of text.split(/\s+/).filter(Boolean)) {
+  // `matchAll` finds the words as it goes, so a break leaves the rest unread.
+  for (const [word] of text.matchAll(/\S+/g)) {
+    if (rows > most) break
     const length = [...word].length
     if (used > 0 && used + 1 + length <= width) {
       used += 1 + length
@@ -124,15 +127,6 @@ export const wrappedRows = (text: string, width: number) => {
   }
 
   return rows
-}
-
-// `value` cut, with `…`, to what wraps in `rows` rows at `width`: cut by
-// characters alone, words that wrap badly would take more rows than that.
-export const clipRows = (value: string, width: number, rows: number) => {
-  let max = Math.min(value.length, rows * width)
-  while (max > 1 && wrappedRows(clip(value, max), width) > rows) max -= 1
-
-  return clip(value, max)
 }
 
 // Which card: one of this project's issues, another project's, read only, a resolved one, read
@@ -183,7 +177,8 @@ export const cardRows = (issue: Issue, columns: number, isConfirming: boolean, n
             : 5 + age(issue.createdAt, now).length
   const head = Math.max(1, columns - corner)
   const title = kind === 'code' ? wrappedRows(issue.title, head) : wrappedRows(`N-${issue.id} ${issue.title}`, head)
-  const detail = issue.detail ? wrappedRows(clipRows(issue.detail, columns, DETAIL_LINES), columns) : 0
+  // The pane draws the detail with `maxLines`: the engine cuts it, with `…`, past DETAIL_LINES rows.
+  const detail = issue.detail ? Math.min(wrappedRows(issue.detail, columns, DETAIL_LINES), DETAIL_LINES) : 0
   const hasControls = kind !== 'readOnly' && kind !== 'done'
   // A blank row between the heading and the file or detail (not on a comment's card), one above the
   // links and one above an issue's controls.

@@ -32,6 +32,11 @@ test('text wraps word by word, a word wider than a row broken', () => {
   // Counted in code points: each bug is two UTF-16 units.
   expect(wrappedRows('🐛🐛🐛🐛🐛', 5)).toBe(1)
   expect(wrappedRows('🐛🐛🐛 🐛', 5)).toBe(1)
+  // Runs of spaces and line breaks part words like one space.
+  expect(wrappedRows('  aaa \n\n bbb  ', 7)).toBe(1)
+  // Past `most` it stops: two words a row, 500 rows, counted only to the fourth.
+  expect(wrappedRows('word '.repeat(1000), 10)).toBe(500)
+  expect(wrappedRows('word '.repeat(1000), 10, 3)).toBe(4)
 })
 
 test("a card's rows: heading, file, detail cut to three lines, links, border and controls", () => {

@@ -6,7 +6,7 @@ import { session } from './context'
 import type { Api } from './context'
 import { createGithubIssue } from './github'
 import { createGitlabIssue } from './gitlab'
-import { age, arrange, cardColumnsOf, clipRows, DETAIL_LINES, firstCard, FOOT_ROWS, headRows, issueLink, LINK_GAP, PRIORITIES, projectName, pullLink, rank } from './layout'
+import { age, arrange, cardColumnsOf, DETAIL_LINES, firstCard, FOOT_ROWS, headRows, issueLink, LINK_GAP, PRIORITIES, projectName, pullLink, rank } from './layout'
 import type { CardKind } from './layout'
 import { startAnalysis, startFeedback, startSession, whereRun } from './sessions'
 import { change, KEEP_DAYS, loadProjects, setKeepDays, toggleConfirm, toggleGroup } from './store'
@@ -265,8 +265,8 @@ export async function renderPane($: Api, e: PaneRender) {
       )}
       {issue.detail && (
         <Box marginTop={issue.file ? 0 : 1}>
-          <Text dimColor wrap="wrap">
-            {clipRows(issue.detail, cardColumns, DETAIL_LINES)}
+          <Text dimColor wrap="wrap" maxLines={DETAIL_LINES}>
+            {issue.detail}
           </Text>
         </Box>
       )}

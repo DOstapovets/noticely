@@ -74,9 +74,10 @@ A pass that learns nothing new writes nothing.
 - **The Projects tab reads each other project's list on every reload.** The
   store has no call that reads several keys at once. It only happens while that
   tab is open.
-- **`arrange` takes about 0.07 ms per card**, mostly `clipRows`, which cuts a
-  detail one character at a time. It is linear and fast enough for any list the
-  store can hold.
+- **`arrange` takes about 0.01 ms per card** (Claude Code 2.1.330, 2026-12-01).
+  The engine cuts a card's detail to its three rows (`maxLines`), and `cardRows`
+  wraps the detail only that far, so a 4000-character one costs about what a
+  short one does. It is linear and fast enough for any list the store can hold.
 
 ## Not checked
 
