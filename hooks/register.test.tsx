@@ -907,7 +907,7 @@ test('a GitLab issue is created for an issue', GITLAB_ON, async ($, on) => {
   expect(prompt).toContain('Closes https://gitlab.com/g/p/-/issues/42')
 })
 
-test('a GitLab issue\'s state and marked merge request are shown, and a closed one is completed', GITLAB_ON, async ($, on) => {
+test('a GitLab issue\'s state and marked merge request are shown, and a closed issue or merged request is completed', GITLAB_ON, async ($, on) => {
   const seen = engine(on, {
     'issues:/repo': {
       nextId: 4,
@@ -930,17 +930,19 @@ test('a GitLab issue\'s state and marked merge request are shown, and a closed o
   expect(seen.gitlabQueries.map(q => q.host)).toEqual(['gitlab.example.com'])
   expect(seen.queries).toEqual([])
   expect(seen.viewed).toEqual(['https://gitlab.example.com/g/sub/p/-/issues/7', 'https://gitlab.example.com/g/sub/p/-/issues/8'])
+  // Only the one marked for this very issue, noticed at 5: merged, so the entry is completed.
+  expect(seen.toasts.at(-1)).toBe('✓ merge request merged, completed: N-2')
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   expect((await ui.find({ key: 'links-1' }))?.text).toMatch(/^↗ Issue #7 \(open\)/)
-  // Only the one marked for this very issue, noticed at 5.
+  await ui.press({ key: 'tab-completed' })
   expect((await ui.find({ key: 'pull-2' }))?.text).toBe('⎇ MR !20 (merged)')
   await ui.unmount()
 
   seen.gitlab = (url: string) => (url.endsWith('/7') ? 'closed' : 'opened')
   await seen.clock.advance(5 * 60_000)
-  expect(await flag($)).toBe('⚑ 2 issues')
+  expect(await flag($)).toBe('⚑ 1 issue')
   expect(seen.toasts.at(-1)).toBe('✓ closed on GitLab, completed: N-1')
-  expect(seen.store.get('issues:/repo').done.map((i: { id: number }) => i.id)).toEqual([1])
+  expect(seen.store.get('issues:/repo').done.map((i: { id: number }) => i.id)).toEqual([1, 2])
 })
 
 test('glab rate limited changes nothing, and passes wait before they ask again', GITLAB_ON, async ($, on) => {
@@ -2359,16 +2361,22 @@ test('a card shows the pull request that closes its GitHub issue, or the one its
   expect(seen.queries).toHaveLength(1)
   expect(seen.queries[0]?.query).toContain('repo:o/r is:pr')
 
-  const items = seen.store.get('issues:/repo').items
-  expect(items.map((i: { pull?: unknown }) => i.pull)).toEqual([
+  const stored = seen.store.get('issues:/repo')
+  expect(stored.items.map((i: { pull?: unknown }) => i.pull)).toEqual([
     { number: 12, url: 'https://github.com/o/r/pull/12', state: 'OPEN', isDraft: true },
-    { number: 20, url: 'https://github.com/o/r/pull/20', state: 'MERGED' },
     undefined,
   ])
+  // Its pull request merged: the fix is in, so the entry is completed with it.
+  expect(stored.done.map((i: { id: number; pull?: unknown }) => [i.id, i.pull])).toEqual([
+    [2, { number: 20, url: 'https://github.com/o/r/pull/20', state: 'MERGED' }],
+  ])
+  expect(seen.toasts.at(-1)).toBe('✓ pull request merged, completed: N-2')
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   expect((await ui.find({ key: 'pull-1' }))?.text).toBe('⎇ PR #12 (draft)')
-  expect((await ui.find({ key: 'pull-2' }))?.text).toBe('⎇ PR #20 (merged)')
   expect(await ui.find({ key: 'pull-3' })).toBeUndefined()
+  await ui.press({ key: 'tab-completed' })
+  expect((await ui.find({ key: 'pull-2' }))?.text).toBe('⎇ PR #20 (merged)')
+  await ui.press({ key: 'tab-all' })
 
   // A session started for an issue is asked to mark its pull request so.
   await ui.press({ key: 'session-3' })

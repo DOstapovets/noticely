@@ -35,6 +35,10 @@ When the GitHub issue is **closed**, as completed or as not planned, the entry i
 moved to the Completed tab and a toast says `✓ closed on GitHub, completed: N-1`. This is
 final: if the issue is reopened, the entry does not come back.
 
+When its pull request is **merged**, and no other pull request for the entry is still
+open, the entry moves to the Completed tab as well, with or without a GitHub issue, and a
+toast says `✓ pull request merged, completed: N-2`.
+
 Requires the [GitHub CLI](https://cli.github.com), signed in with `gh auth login`,
 and for the project board column the `read:project` scope
 (`gh auth refresh -s read:project`).
@@ -54,7 +58,9 @@ every 5 minutes after that, once in 5 minutes per repository. Projects in subgro
   `⎇ MR !12 (draft)`, then `open`, `merged` or `closed`. A merge request opened by hand
   that closes the issue is not looked up.
 - When the GitLab issue is **closed**, the entry moves to the Completed tab and a toast
-  says `✓ closed on GitLab, completed: N-1`.
+  says `✓ closed on GitLab, completed: N-1`. When its merge request is **merged**, and
+  no other one for the entry is still open, it moves there too and a toast says
+  `✓ merge request merged, completed: N-2`.
 - When GitLab refuses a query as over its rate limit (`429`), no session of the
   repository asks again for 15 minutes.
 

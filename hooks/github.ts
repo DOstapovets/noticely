@@ -239,6 +239,8 @@ export async function refreshGithub($: Api, force = false) {
   }
 
   const closed = new Set([...found.statuses].filter(([, status]) => status.state === 'CLOSED').map(([id]) => id))
+  // `better` puts an open pull request first, so a merged one here means none is left open.
+  const merged = new Set([...found.pulls].filter(([, pull]) => pull.state === 'MERGED').map(([id]) => id))
   const learnt = (i: Issue): Issue => ({
     ...i,
     ...(found.statuses.has(i.id) ? { github: found.statuses.get(i.id) } : {}),
@@ -246,7 +248,7 @@ export async function refreshGithub($: Api, force = false) {
   })
 
   // Nothing new: the list is not written, so nothing is drawn again.
-  if (closed.size === 0 && list.every(i => JSON.stringify(learnt(i)) === JSON.stringify(i))) {
+  if (closed.size === 0 && merged.size === 0 && list.every(i => JSON.stringify(learnt(i)) === JSON.stringify(i))) {
     return
   }
 
@@ -255,5 +257,10 @@ export async function refreshGithub($: Api, force = false) {
   const done = closed.size > 0 ? await complete($, closed) : []
   if (done.length > 0) {
     await $.ui.toast(`✓ closed on GitHub, completed: ${done.map(id => `N-${id}`).join(', ')}`)
+  }
+  // Its pull request merged, with no GitHub issue or one still open: the fix is in.
+  const landed = merged.size > 0 ? await complete($, merged) : []
+  if (landed.length > 0) {
+    await $.ui.toast(`✓ pull request merged, completed: ${landed.map(id => `N-${id}`).join(', ')}`)
   }
 }

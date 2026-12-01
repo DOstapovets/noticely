@@ -23,7 +23,7 @@ sessions and projects.
 Once the current session has noted something, two tabs sit at
 the top of the pane, **This session 2** and **All 5**: the first shows only the entries
 this session noted. The tab goes away again when none of them are left, and the pane
-then shows every entry. Once an entry is resolved, or closed on GitHub or GitLab, a **✓ Completed 3**
+then shows every entry. Once an entry is resolved, closed on GitHub or GitLab, or its pull request merged, a **✓ Completed 3**
 tab follows **All**: its cards are read only and say, at the top right, when the entry was
 resolved, `✓ 2h ago`. They stay there for the days chosen in **⚙ Settings**, 7 at first.
 An entry deleted with ✕ does not go there.
