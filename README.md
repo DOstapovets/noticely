@@ -14,7 +14,7 @@ GitHub or GitLab issue and follow its status.
 ## Install
 
 Noticely needs Claude Code 2.1.326 or later. Claude Code 2.1.323 to 2.1.325 installs
-0.28.1 instead, the last version that runs on it.
+the last version that runs on it instead.
 
 At the prompt of a Claude Code terminal session:
 
