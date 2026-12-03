@@ -5,7 +5,9 @@ export type Api = Parameters<Hook<'tool.call'>>[0]
 export const MINUTE = 60_000
 
 export const session = {
-  // Set by session.start, which also runs again on every reload.
+  // Set by session.start, which runs again on every reload, in a module started over.
+  // Whether it already ran in this module: Claude Code 2.1.334 can fire it twice.
+  started: false,
   cwd: '',
   storeKey: '',
   // Where the repository's rule is kept, `rule:` beside `issues:`, and its text once saved.

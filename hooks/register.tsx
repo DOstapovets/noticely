@@ -47,6 +47,9 @@ const text = (value: unknown) =>
 export const register: Register = (on, options) => {
   on('session.start', async ($, e, next) => {
     const ran = await next(e)
+    // From Claude Code 2.1.334 it can fire twice in one module: tools, the command and timers are added once.
+    const first = !session.started
+    session.started = true
     session.cwd = ran.cwd
     // One list per repository, shared by its worktrees: the main working
     // tree's root names it. Outside a repository the directory does.
@@ -73,7 +76,7 @@ export const register: Register = (on, options) => {
     const rule = (await $.store.get(session.ruleKey)) as Rule | undefined
     session.rule = rule?.text
 
-    await $.tool.register({
+    if (first) await $.tool.register({
       name: 'note_issue',
       description:
         'Record a problem you noticed that is NOT part of the current task and that you are not fixing now ' +
@@ -103,7 +106,7 @@ export const register: Register = (on, options) => {
         required: ['title'],
       },
     })
-    await $.tool.register({
+    if (first) await $.tool.register({
       name: 'resolve_issue',
       description: 'Remove an issue from the Noticely list once it has been fixed or is no longer relevant.',
       inputSchema: {
@@ -113,7 +116,7 @@ export const register: Register = (on, options) => {
       },
     })
     // Left behind ToolSearch: only the setup session calls it.
-    await $.tool.register({
+    if (first) await $.tool.register({
       name: 'save_issue_rule',
       description:
         'Save when to note an issue in this repository, as the Noticely setup worked it out with the user. ' +
@@ -124,7 +127,7 @@ export const register: Register = (on, options) => {
         required: ['rule'],
       },
     })
-    await $.command.register({
+    if (first) await $.command.register({
       name: 'noticely',
       description:
         "Show this project's Noticely list; `/noticely clear` empties the list, `/noticely setup` analyzes the repository to write when to note an issue here, `/noticely feedback` reports a bug or an idea about this plugin",
@@ -137,10 +140,10 @@ export const register: Register = (on, options) => {
       if (Math.floor((await read($, minute)) / MINUTE) !== Math.floor(now / MINUTE)) await update($, minute, () => now)
     }
     await tick()
-    $.clock.every(AGE_MS, () => void tick())
+    if (first) $.clock.every(AGE_MS, () => void tick())
     // The other projects, and the comments in the code, are read again only while their tab is open:
     // pressing it, and `/noticely`, read them too.
-    $.clock.every(RELOAD_MS, async () => {
+    if (first) $.clock.every(RELOAD_MS, async () => {
       // The settings first, as at the start: another session may have changed them.
       const now = ((await $.store.get(SETTINGS_KEY)) as Settings | undefined) ?? {}
       const was = await read($, settings)
@@ -153,7 +156,7 @@ export const register: Register = (on, options) => {
       if (open === 'projects') await loadProjects($)
       if (open === 'code') await scanTodos($)
     })
-    $.clock.every(GITHUB_MS, () => {
+    if (first) $.clock.every(GITHUB_MS, () => {
       void refreshGithub($)
       void refreshGitlab($)
     })
@@ -162,7 +165,7 @@ export const register: Register = (on, options) => {
     // Not in background sessions: nobody would see the offer there.
     if (e.isInteractive) {
       void checkUpdate($)
-      $.clock.every(UPDATE_CHECK_MS, () => void checkUpdate($))
+      if (first) $.clock.every(UPDATE_CHECK_MS, () => void checkUpdate($))
     }
 
     if (list.length > 0) {

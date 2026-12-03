@@ -87,6 +87,8 @@ const engine = (on: On, stored?: Record<string, unknown>) => {
     gitlab: 'opened' as unknown,
     gitlabQueries: [] as { host: string; query: string }[],
     mergeRequests: [] as unknown[],
+    // How many tools and commands were registered.
+    registered: 0,
     // What `session.id` answers.
     session: 'session-a',
     // What `session.surfaces` answers.
@@ -171,8 +173,8 @@ const engine = (on: On, stored?: Record<string, unknown>) => {
     seen.opened += 1
     return { value: { isPlaced: true as const } }
   })
-  on('tool.register', (_, e) => ({ value: { tool: `mcp__noticely__${e.name}` } }))
-  on('command.register', (_, e) => ({ value: { command: e.name } }))
+  on('tool.register', (_, e) => (seen.registered++, { value: { tool: `mcp__noticely__${e.name}` } }))
+  on('command.register', (_, e) => (seen.registered++, { value: { command: e.name } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('prompt.context', (_, e) => ({ blocks: e.blocks }))
   on('session.id', () => ({ value: seen.session }))
@@ -472,6 +474,24 @@ test('with Ask before noting on, a new issue goes on the list only once the user
   expect((await $.tool.call({ tool: NOTE, title: 'x', detail: 'more', duplicateOf: 1 })).result).toBe('Added to N-1.')
   expect(seen.asked.length).toBe(asked)
   expect(asked - before).toBe(4)
+})
+
+test('a second session.start in the same session adds no timers, tools or command', async ($, on) => {
+  const seen = engine(on)
+  // Claude Code 2.1.334 can fire it twice when the plugin finishes loading after the session started.
+  await $.session.start(start('/proj/a'))
+  await $.tool.call({ tool: NOTE, title: 'Stale cache' })
+  await seen.clock.settle()
+  const tools = seen.registered
+
+  await $.session.start(start('/proj/a'))
+  await seen.clock.settle()
+  expect(seen.registered).toBe(tools)
+  // One reload every 30 seconds, not two: each reads the settings once.
+  const read = seen.calls.get.settings ?? 0
+  await seen.clock.advance(30_000)
+  expect(seen.calls.get.settings).toBe(read + 1)
+  expect(answer(await $.tool.call({ tool: NOTE, title: 'Leaked token' }))).toContain('N-2')
 })
 
 test('a setting changed in another session is picked up at the next reload', async ($, on) => {
