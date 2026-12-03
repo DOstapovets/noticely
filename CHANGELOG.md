@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.30.1](https://github.com/DOstapovets/noticely/compare/v0.30.0...v0.30.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **#65:** a second session.start adds no second set of timers, tools or command ([4cc0546](https://github.com/DOstapovets/noticely/commit/4cc05469ea2d169739ab655aa0b2d7d8e25a8f2c))
+
 ## [0.30.0](https://github.com/DOstapovets/noticely/compare/v0.29.0...v0.30.0) (2026-12-01)
 
 
