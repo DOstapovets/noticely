@@ -32,7 +32,8 @@ each `$.state` write, so they do not depend on the machine's speed:
 Timing tests are in `hooks/perf.test.ts`, on lists far longer than usual. Each
 is either a budget about ten times what a laptop takes, or how the time grows
 from n to 4n: about 4 when the work is linear, 16 when it is quadratic, failed
-past 8.
+past 8. The growth is the least of three ratios, each from the best of five
+runs, so one pause on a shared CI runner does not fail it.
 
 | Function | Laptop | Budget |
 | --- | --- | --- |

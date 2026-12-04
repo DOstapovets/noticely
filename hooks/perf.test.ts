@@ -23,7 +23,13 @@ const best = (run: () => unknown) => {
   return least
 }
 
-const growth = (make: (n: number) => () => unknown, n: number) => best(make(4 * n)) / best(make(n))
+// The least of three ratios: a pause on a shared CI runner can spoil one of them
+// (8.71 once for arrange, linear), while a quadratic function is near 16 in each.
+const growth = (make: (n: number) => () => unknown, n: number) => {
+  const small = make(n)
+  const large = make(4 * n)
+  return Math.min(...[1, 2, 3].map(() => best(large) / best(small)))
+}
 
 // Issues at every field's limit, in all three groups.
 const full = (n: number): Issue[] =>
