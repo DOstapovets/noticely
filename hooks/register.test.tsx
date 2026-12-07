@@ -218,6 +218,7 @@ const engine = (on: On, stored?: Record<string, unknown>) => {
       if (e.argv[2] === 'list') {
         return exit(0, JSON.stringify(seen.installed === null ? [] : [{ id: 'noticely@noticely', version: seen.installed, enabled: true }]))
       }
+      await seen.hold
       if (seen.updateFail !== null) return exit(1, '', seen.updateFail)
       if (e.argv[2] === 'update') seen.installed = seen.main
       return exit(0, '')
@@ -2203,6 +2204,30 @@ test('↑ updates the marketplace, then the plugin, and the footer lets it go', 
   ])
   expect(seen.toasts.at(-1)).toBe('↑ Noticely 0.28.1 installed · /reload-plugins or a new session loads it')
   expect(await ui.find({ key: 'update' })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('while ↑ installs, the footer says it is updating, and after a failure offers ↑ again', async ($, on) => {
+  const seen = engine(on)
+  seen.installed = '0.27.0'
+  seen.main = '0.28.0'
+  await $.session.start(start('/proj/a'))
+  await seen.clock.settle()
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+
+  // `claude plugin marketplace update` answers only once released.
+  let release = () => {}
+  seen.hold = new Promise<void>(resolve => (release = resolve))
+  seen.updateFail = 'error: could not reach github.com'
+  const pressed = ui.press({ key: 'update' })
+  await seen.clock.settle()
+  expect(await ui.find({ type: 'Text', text: ' ↑ Updating… ' })).toBeDefined()
+  expect(await ui.find({ type: 'Button', key: 'update' })).toBeUndefined()
+
+  release()
+  await pressed
+  expect((await ui.find({ key: 'update' }))?.text).toBe(' ↑ 0.28.0 ')
+  expect(await ui.find({ text: /Updating/ })).toBeUndefined()
   await ui.unmount()
 })
 

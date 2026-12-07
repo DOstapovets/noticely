@@ -6,6 +6,7 @@ import type { Api } from './context'
 // The engine's scan reads a `$.state` value only from a const of the file that
 // reads it, so this module names the atom itself; types/index.d.ts declares it once.
 const latest = atom({ plugin: 'noticely', key: 'latest' } as const, null)
+const installing = atom({ plugin: 'noticely', key: 'installing' } as const, false)
 
 // What takes `$` here is a function declaration: past an import the scan
 // follows `$` into nothing else.
@@ -113,6 +114,8 @@ export async function installUpdate($: Api) {
 
   updating = true
   try {
+    // The pane's footer says it is installing, until the toast says how it went.
+    await update($, installing, () => true)
     // The marketplace's copy first: `plugin update` installs the version it lists. Never `-y`,
     // which would accept a changed install command that nobody looked at.
     const marketplace = await $.process
@@ -134,5 +137,6 @@ export async function installUpdate($: Api) {
     await $.ui.toast(`↑ Noticely ${installed} installed · /reload-plugins or a new session loads it`)
   } finally {
     updating = false
+    await update($, installing, () => false)
   }
 }

@@ -133,6 +133,8 @@ declare module 'claude-code' {
       minute: number
       /** The version on main when it is newer than the one installed from the marketplace, for the pane's ↑ button; null otherwise. */
       latest: string | null
+      /** Whether the ↑ button's update is running, so the footer shows it in progress. */
+      installing: boolean
     }
   }
 }

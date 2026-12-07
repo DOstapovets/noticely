@@ -38,6 +38,8 @@ const todos = atom({ plugin: 'noticely', key: 'todos' } as const, [])
 const settings = atom({ plugin: 'noticely', key: 'settings' } as const, {})
 // The newer Noticely version on main, if any, for this session only.
 const latest = atom({ plugin: 'noticely', key: 'latest' } as const, null)
+// Whether ↑ is installing it now.
+const installing = atom({ plugin: 'noticely', key: 'installing' } as const, false)
 
 // What takes `$` here is a function declaration: past an import the scan
 // follows `$` into nothing else.
@@ -412,10 +414,13 @@ export async function renderPane($: Api, e: PaneRender) {
     </Button>
   )
   // A newer version of the plugin, which a press installs: the label stays short, so the footer keeps to one row.
+  // While it installs, a label in its place says so: the update takes a minute or two.
   const newest = await read($, latest)
   const upgrade =
     newest &&
-    (colorlessButtons ? (
+    ((await read($, installing)) ? (
+      <Text dimColor>{' ↑ Updating… '}</Text>
+    ) : colorlessButtons ? (
       <Button key="update" plain label={`↑ ${newest}`} onPress={() => installUpdate($)} />
     ) : (
       <Button key="update" plain onPress={() => installUpdate($)}>

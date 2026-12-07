@@ -47,7 +47,8 @@ Call `resolve_issue` once such an issue is fixed.
 Claude Code does not update a plugin from a marketplace like this one by itself, and
 the desktop app has no button for it. So Noticely checks as a session starts and
 every hour after: when a newer version is out, a toast says so once, and **↑ 0.28.0**
-in the pane's footer installs it, in the terminal, VS Code and the desktop app alike.
+in the pane's footer installs it, in the terminal, VS Code and the desktop app alike,
+showing **↑ Updating…** while it runs.
 `/reload-plugins` or a new session loads it. A version that needs a newer Claude Code
 than the one running is not offered. The check is off where `DISABLE_UPDATES`, `DISABLE_AUTOUPDATER` or
 `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` is set.
