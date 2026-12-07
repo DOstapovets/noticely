@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.30.2](https://github.com/DOstapovets/noticely/compare/v0.30.1...v0.30.2) (2026-12-07)
+
+
+### Bug Fixes
+
+* the ↑ update button shows ↑ Updating… while it installs ([86821ec](https://github.com/DOstapovets/noticely/commit/86821ec412032a325f62373d6fd392451fc2f840))
+
 ## [0.30.1](https://github.com/DOstapovets/noticely/compare/v0.30.0...v0.30.1) (2026-12-03)
 
 
