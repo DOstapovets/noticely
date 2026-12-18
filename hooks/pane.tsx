@@ -6,7 +6,7 @@ import { session } from './context'
 import type { Api } from './context'
 import { createGithubIssue } from './github'
 import { createGitlabIssue } from './gitlab'
-import { age, arrange, cardColumnsOf, DETAIL_LINES, firstCard, FOOT_ROWS, headRows, issueLink, LINK_GAP, PRIORITIES, projectName, pullLink, rank } from './layout'
+import { age, DETAIL_LINES, groupIssues, issueLink, LINK_GAP, PRIORITIES, projectName, pullLink, rank } from './layout'
 import type { CardKind } from './layout'
 import { startAnalysis, startFeedback, startSession, whereRun } from './sessions'
 import { change, KEEP_DAYS, loadProjects, setKeepDays, toggleConfirm, toggleGroup } from './store'
@@ -28,8 +28,6 @@ const projects = atom({ plugin: 'noticely', key: 'projects' } as const, [])
 const project = atom({ plugin: 'noticely', key: 'project' } as const, null)
 // The card whose ✕ asks to confirm, for this session only.
 const deleting = atom({ plugin: 'noticely', key: 'deleting' } as const, null)
-// Where each open group is scrolled to, for this session only.
-const scrolled = atom({ plugin: 'noticely', key: 'scrolled' } as const, {})
 // The time the cards' ages are told from, moved on once a minute.
 const minute = atom({ plugin: 'noticely', key: 'minute' } as const, 0)
 // The comments in the code, as the last `git grep` found them.
@@ -118,12 +116,21 @@ export async function view($: Api) {
   return { list, mine, done, others, todos: found, hasTabs, current, opened, shown, kind }
 }
 
+// The pane's id, the `requestId` register.tsx draws it under, for `$.ui.scroll`.
+const PANE_ID = 'noticely'
+
+// Scrolling is a nicety: where nothing scrolls (no surface, the test kit, a build without
+// `$.ui.scroll`) the press still lands.
+async function scrollTo($: Api, args: Parameters<Api['ui']['scroll']>[0]) {
+  try {
+    await $.ui.scroll(args)
+  } catch {
+    // Nothing to scroll.
+  }
+}
+
 // Each tab, and each project opened on the Projects tab, starts at the top of its groups.
 async function chooseTab($: Api, value: Tab) {
-  const apart = (t: Tab) => t === 'projects' || t === 'code'
-  if (apart(value) || apart(await read($, tab))) {
-    await update($, scrolled, () => ({}))
-  }
   if (value === 'code') {
     await scanTodos($)
   }
@@ -132,11 +139,22 @@ async function chooseTab($: Api, value: Tab) {
     await update($, project, () => null)
   }
   await update($, tab, () => value)
+  await scrollTo($, { in: PANE_ID, to: 'start' })
 }
 
 async function openProject($: Api, root: string | null) {
-  await update($, scrolled, () => ({}))
   await update($, project, () => root)
+  await scrollTo($, { in: PANE_ID, to: 'start' })
+}
+
+// The jump row's press: a folded group opens, then the list scrolls to its heading.
+async function jumpTo($: Api, priority: Priority, surface: RenderSurface) {
+  if ((await read($, collapsed)).includes(priority)) await toggleGroup($, priority)
+  // The terminal scrolls the list Box to the group's Box; there the heading's Button would
+  // scroll the whole pane, tabs and all. Elsewhere the surface finds a pressable element
+  // by its key, not a Box, so the Button it is.
+  const key = surface === 'terminal' ? `priority-${priority}` : `group-${priority}`
+  await scrollTo($, { in: PANE_ID, to: { key }, block: 'start' })
 }
 
 // Off the terminal, a card's padding above and below and the room between its
@@ -169,12 +187,10 @@ export async function renderPane($: Api, e: PaneRender) {
   const { Box, Text, Button, Link } = $.ui.resolve(e)
   const list = await read($, issues)
 
-  session.paneColumns = e.props.bodyColumns
   // Only the terminal draws a row as one cell high, so only there are the rows
   // worked out: a graphical surface draws borders, buttons and wrapped text at
   // heights of its own, and a fixed height leaves gaps or cuts cards off.
   const fitsRows = e.surface === 'terminal'
-  session.paneOnTerminal = fitsRows
   if (fitsRows) session.paneFullscreen = e.viewport?.isFullscreen
   // VS Code's webview draws no `hover` (a Box drawn `display: "none"` stays hidden)
   // and a phone has no pointer, so there what a hover reveals is always shown.
@@ -184,7 +200,6 @@ export async function renderPane($: Api, e: PaneRender) {
   const colorlessButtons = e.surface === 'vscode'
   const space = e.surface === 'vscode' ? VSCODE_SPACE : undefined
   const quietArrows = colorlessButtons ? { dimColor: true } : {}
-  const cardColumns = cardColumnsOf(e.props.bodyColumns)
   const now = await read($, minute)
   // The session tab is offered only while this session has noted something, the
   // Projects tab while another project has a list; there a project's cards are read only.
@@ -595,9 +610,9 @@ export async function renderPane($: Api, e: PaneRender) {
   )
   const listsProjects = current === 'projects' && !opened
 
-  const bodyRows = e.props.scroll.bodyRows
-  const groups = arrange(shown, await read($, collapsed), headRows(hasTabs, opened !== undefined), bodyRows - FOOT_ROWS, cardColumns, confirming, now, kind)
-  const at = await read($, scrolled)
+  const groups = groupIssues(shown, await read($, collapsed))
+  // On the Code tab a group is headed by its tags.
+  const labelOf = (priority: (typeof PRIORITIES)[number]) => (kind === 'code' ? TAG_LABELS[priority.value] : priority.label)
 
   // A comment in the code: its text, where it is, and a session for it or a place on the list.
   // Once on the list, by its place or its title, it says so.
@@ -638,16 +653,13 @@ export async function renderPane($: Api, e: PaneRender) {
     )
   }
 
-  const group = ({ priority: shownAs, items, isOpen, rows, lastFirst }: (typeof groups)[number], index: number) => {
-    // On the Code tab a group is headed by its tags.
-    const priority = kind === 'code' ? { ...shownAs, label: TAG_LABELS[shownAs.value] } : shownAs
-    const first = fitsRows ? firstCard(at[priority.value], lastFirst) : 0
+  const group = ({ priority: shownAs, items, isOpen }: (typeof groups)[number], index: number) => {
+    const priority = { ...shownAs, label: labelOf(shownAs) }
 
     return (
       <Box
         key={`priority-${priority.value}`}
         flexDirection="column"
-        {...(fitsRows ? { height: rows, overflow: 'hidden' as const } : {})}
         marginTop={index > 0 ? (space?.betweenGroups ?? 1) : 0}
         flexShrink={0}
       >
@@ -676,19 +688,30 @@ export async function renderPane($: Api, e: PaneRender) {
               </Text>
             </Button>
           )}
-          {isOpen && first > 0 && <Text dimColor> ↑ {first} above</Text>}
         </Box>
-        {isOpen && items.slice(first).map(kind === 'code' ? todoCard : card)}
+        {isOpen && items.map(kind === 'code' ? todoCard : card)}
       </Box>
     )
   }
 
+  // Above the list, which scrolls under it: a count for each group, two or more, that jumps to it.
+  // VS Code finds no element to scroll to, by any key, so it shows no counts.
+  const jumps = groups.length > 1 && e.surface !== 'vscode' && (
+    <Box key="jumps" marginBottom={1} gap={2} flexShrink={0}>
+      {groups.map(({ priority, items }) => (
+        <Button key={`jump-${priority.value}`} plain onPress={press => jumpTo($, priority.value, press.surface)}>
+          <Text color={priority.color}>
+            ● {labelOf(priority)} {items.length}
+          </Text>
+        </Button>
+      ))}
+    </Box>
+  )
+
   return (
-    // The list of projects is not cut to the rows but fills them at least, so its footer stays at the bottom too.
-    <Box
-      flexDirection="column"
-      {...(fitsRows ? (listsProjects ? { minHeight: bodyRows } : { height: bodyRows, overflow: 'hidden' as const }) : {})}
-    >
+    // Only the list scrolls: on the terminal the title, the tabs, the jump row and the footer stay put
+    // around it. Elsewhere the engine scrolls the whole pane.
+    <Box flexDirection="column">
       {/* VS Code heads the pane with its title already. */}
       {!titled && (
         <Box marginBottom={1}>
@@ -710,19 +733,21 @@ export async function renderPane($: Api, e: PaneRender) {
           )}
         </Box>
       )}
-      {(current === 'all' || current === 'session') && list.length === 0 && <Text dimColor>Nothing noticed in this project.</Text>}
-      {listsProjects &&
-        projectRow(
-          { root: session.storeKey.slice('issues:'.length), ...(session.remote ? { remote: session.remote } : {}), items: list },
-          true,
-        )}
-      {listsProjects && others.map(p => projectRow(p))}
       {back}
-      {settingsView}
-      {/* A folded group keeps its place in the priority order. */}
-      {groups.map(group)}
-      {/* Where the rows are counted the footer stays at the pane's bottom edge. */}
-      {fitsRows && <Box flexGrow={1} />}
+      {jumps}
+      {/* The scrollbar shows on hover in the right padding. */}
+      <Box key="list" flexDirection="column" overflowY="scroll" {...(fitsRows ? { paddingRight: 3 } : {})}>
+        {(current === 'all' || current === 'session') && list.length === 0 && <Text dimColor>Nothing noticed in this project.</Text>}
+        {listsProjects &&
+          projectRow(
+            { root: session.storeKey.slice('issues:'.length), ...(session.remote ? { remote: session.remote } : {}), items: list },
+            true,
+          )}
+        {listsProjects && others.map(p => projectRow(p))}
+        {settingsView}
+        {/* A folded group keeps its place in the priority order. */}
+        {groups.map(group)}
+      </Box>
       {footer}
     </Box>
   )

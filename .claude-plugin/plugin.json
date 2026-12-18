@@ -7,7 +7,7 @@
   },
   "license": "SEE LICENSE IN LICENSE",
   "engines": {
-    "claude-code": ">=2.1.326"
+    "claude-code": ">=2.1.337"
   },
   "keywords": [
     "issues",

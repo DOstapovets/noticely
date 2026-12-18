@@ -188,8 +188,6 @@ user and files one of these. Delete a heading rather than writing "N/A" under it
 - The README, or the `docs/` page that covers it, describes the new behavior
 - A new `$.state` or `$.store` value is declared in `types/index.d.ts`, and a new
   field on a stored issue is optional
-- A card whose content changed still matches `cardRows`, which the pane's layout
-  relies on
 
 ### Smells
 

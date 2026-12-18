@@ -22,11 +22,6 @@ export const session = {
   gitlab: false,
   // Whether the last `git grep` found more comments than the Code tab holds.
   todosCut: false,
-  // The pane's width as last drawn: `ui.scroll` does not carry it.
-  paneColumns: 60,
-  // Whether the pane was last drawn on the terminal, the one surface whose rows the
-  // layout can count: `ui.scroll` does not say where it comes from either.
-  paneOnTerminal: true,
   // Whether the pane was last drawn in the terminal's fullscreen layout, for feedback from its button.
   paneFullscreen: undefined as boolean | undefined,
 }

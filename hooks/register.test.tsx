@@ -1082,11 +1082,6 @@ test('a priority group folds in its place, and stays folded', async ($, on) => {
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   await ui.press({ key: 'group-high' })
   expect(await lines(ui)).toEqual(['▸ High 1', '▾ Medium 1', 'N-2 Stale doc', '▾ Low 1', 'N-3 Typo in footer'])
-  // An open group takes what its cards need, its heading and a card of six rows;
-  // a folded one only its heading.
-  expect((await ui.find({ key: 'priority-medium' }))?.props.height).toBe(7)
-  expect((await ui.find({ key: 'priority-low' }))?.props.height).toBe(7)
-  expect((await ui.find({ key: 'priority-high' }))?.props.height).toBe(1)
   await ui.press({ key: 'group-medium' })
   expect(await lines(ui)).toEqual(['▸ High 1', '▸ Medium 1', '▾ Low 1', 'N-3 Typo in footer'])
   await ui.unmount()
@@ -1191,10 +1186,10 @@ test('the Projects tab lists the other projects and opens one read only', async 
   expect((await ui.find({ type: 'Text', text: ' ⧉ Projects ' }))?.props.color).toBe('subtle')
   expect((await ui.findAll({})).flatMap(el => (el.key?.startsWith('tab-') ? [el.key] : []))).toEqual(['tab-projects', 'tab-settings'])
   expect((await ui.find({ key: 'footer' }))?.text).toMatch(/^ ⧉ Projects .* ⚙ Settings  ✎ Feedback $/)
-  // Drawn last, below the groups and a space that keeps it at the pane's bottom edge.
+  // Drawn last, below the list, which takes the rows between and keeps it at the pane's bottom edge.
   const drawn = await ui.findAll({})
   expect(drawn.filter(el => el.key).at(-1)?.key).toBe('feedback')
-  expect(drawn.slice(0, drawn.findIndex(el => el.key === 'footer')).at(-1)?.props.flexGrow).toBe(1)
+  expect((await ui.find({ key: 'list' }))?.text).not.toContain('Projects')
   expect(await lines(ui)).toEqual(['▾ Medium 1', 'N-1 Here'])
 
   // This project first, marked; then those with issues, named from the remote where there is one.
@@ -1214,20 +1209,14 @@ test('the Projects tab lists the other projects and opens one read only', async 
   // A blank row below each project in the terminal.
   expect((await ui.find({ key: 'project-/proj/b' }))?.props.marginBottom).toBe(1)
   expect(await lines(ui)).toEqual([])
-  // The list of projects is not cut to the pane's rows: the pane scrolls it whole. A
-  // short one still fills them, so the footer stays at the bottom edge below a space.
-  const pane = await ui.findAll({})
-  expect(pane.find(el => el.type === 'Box')?.props.height).toBeUndefined()
-  expect(pane.find(el => el.type === 'Box')?.props.minHeight).toBe(40)
-  expect(pane.slice(0, pane.findIndex(el => el.key === 'footer')).at(-1)?.props.flexGrow).toBe(1)
+  // The projects scroll in the list, as the groups do.
+  expect((await ui.find({ key: 'list' }))?.text).toContain('/proj/b')
 
   // Its cards have no controls: only when each was noted.
   await ui.press({ key: 'open-/proj/b' })
   expect(await lines(ui)).toEqual(['▾ High 1', 'N-1 Leak in b', '▾ Medium 1', 'N-2 Doc in b'])
   expect((await ui.find({ key: 'project-head' }))?.text).toMatch(/← Projects.*o\/b.*\/proj\/b/)
   for (const key of ['delete-1', 'session-1', 'raise-2', 'lower-1']) expect(await ui.find({ key })).toBeUndefined()
-  // Its title, and the border's two rows and the blank row below: no row of controls.
-  expect((await ui.find({ key: 'priority-high' }))?.props.height).toBe(5)
 
   await ui.press({ key: 'projects-back' })
   expect(await rows()).toHaveLength(2)
@@ -1267,75 +1256,47 @@ test('the Projects tab lists the other projects and opens one read only', async 
   await vscode.unmount()
 })
 
-test('each open group scrolls its cards under a heading that stays put', async ($, on) => {
+test('the list scrolls under the title, the tabs and a row of counts that jump to each group', async ($, on) => {
   engine(on)
   await $.session.start(start('/proj/a'))
-  for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) await $.tool.call({ tool: NOTE, title: `Leak ${n}`, priority: 'high' })
+  for (const n of [1, 2, 3]) await $.tool.call({ tool: NOTE, title: `Leak ${n}`, priority: 'high' })
   for (const n of [1, 2]) await $.tool.call({ tool: NOTE, title: `Doc ${n}` })
 
-  // The pane never outgrows its 40 rows, so the engine has nothing to scroll. Between
-  // the heading and the tabs above and the footer below, 34 rows, one of them blank
-  // between the groups: Medium needs 13 and gets them, High the other 20.
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
-  expect((await ui.find({ key: 'priority-medium' }))?.props.height).toBe(13)
-  expect((await ui.find({ key: 'priority-medium' }))?.props.marginTop).toBe(1)
-  expect((await ui.find({ key: 'priority-high' }))?.props.height).toBe(20)
-  expect((await ui.find({ key: 'priority-high' }))?.props.marginTop).toBe(0)
-  const scroll = (by: number, row?: number) =>
-    $.ui.scroll({
-      component: 'Pane',
-      requestId: 'noticely',
-      offset: 0,
-      by,
-      bodyRows: 40,
-      contentRows: 40,
-      origin: { kind: 'person' },
-      ...(row === undefined ? {} : { pointer: { column: 10, row } }),
-    } as never)
-  const high = async () => (await lines(ui)).filter(line => line.startsWith('N-') && line.includes('Leak'))
+  // One Box scrolls, with room on its right for the scrollbar; the groups are in it,
+  // the title, the jump row and the footer outside it.
+  const list = await ui.find({ key: 'list' })
+  expect(list?.props.overflowY).toBe('scroll')
+  expect(list?.props.paddingRight).toBe(3)
+  const inside = async (key: string) => (await ui.findAll({ key })).length > 0 && list!.text.includes((await ui.find({ key }))!.text)
+  expect(await inside('priority-high')).toBe(true)
+  expect(await inside('priority-medium')).toBe(true)
+  expect(list!.text).not.toContain('Noticely')
+  expect(list!.text).not.toContain('● High 3')
+  expect(list!.text).not.toContain('Feedback')
+  expect((await ui.find({ key: 'jumps' }))?.text).toBe('● High 3● Medium 2')
 
-  // Rows 4 to 23 are High's, 25 to 37 Medium's; a tick moves one card.
-  expect((await high())[0]).toBe('N-8 Leak 8')
-  await scroll(1, 10)
-  expect((await high())[0]).toBe('N-7 Leak 7')
-  expect(await ui.find({ type: 'Text', text: / ↑ 1 above/ })).toBeDefined()
-  await scroll(3, 10)
-  expect((await high())[0]).toBe('N-6 Leak 6')
-  // No further than the view that shows the last card: 3 cards of 6 rows fit in 19.
-  for (let i = 0; i < 6; i += 1) await scroll(1, 10)
-  expect((await high())[0]).toBe('N-3 Leak 3')
-  // Medium shows all its cards, so it does not scroll.
-  await scroll(1, 35)
-  expect((await lines(ui)).slice(-3)).toEqual(['▾ Medium 2', 'N-10 Doc 2', 'N-9 Doc 1'])
-  // The scroll keys, with no pointer, move the first open group, never above its first card.
-  for (let i = 0; i < 6; i += 1) await scroll(-1)
-  expect((await high())[0]).toBe('N-8 Leak 8')
+  // A count scrolls its group's heading to the top of the list (the kit does not scroll);
+  // a folded group opens first, so the jump shows its cards.
+  await ui.press({ key: 'group-high' })
+  expect(await ui.find({ key: 'issue-1' })).toBeUndefined()
+  await ui.press({ key: 'jump-high' })
+  expect(await ui.find({ key: 'issue-1' })).toBeDefined()
   await ui.unmount()
+
+  // With one group there is nothing to jump to.
+  await $.tool.call({ tool: RESOLVE, id: 4 })
+  await $.tool.call({ tool: RESOLVE, id: 5 })
+  const one = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect(await one.find({ key: 'jumps' })).toBeUndefined()
+  await one.unmount()
 })
 
 test('off the terminal the groups flow at their own height and the pane scrolls whole', async ($, on) => {
   engine(on)
-  // Beneath the plugin, the surface's own scroll: whether the pane's ask reached it.
-  let passed = 0
-  on('ui.scroll', () => {
-    passed += 1
-    return {}
-  })
   await $.session.start(start('/proj/a'))
   for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) await $.tool.call({ tool: NOTE, title: `Leak ${n}`, priority: 'high' })
   for (const n of [1, 2]) await $.tool.call({ tool: NOTE, title: `Doc ${n}` })
-
-  const scroll = () =>
-    $.ui.scroll({
-      component: 'Pane',
-      requestId: 'noticely',
-      offset: 0,
-      by: 1,
-      bodyRows: 40,
-      contentRows: 80,
-      origin: { kind: 'person' },
-      pointer: { column: 10, row: 10 },
-    } as never)
 
   for (const surface of ['vscode', 'desktop', 'mobile'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface })
@@ -1359,7 +1320,10 @@ test('off the terminal the groups flow at their own height and the pane scrolls 
     expect(heading?.text).toBe('▾ High 8')
     expect(heading?.props.dimColor).toBe(surface === 'vscode' ? true : undefined)
     const dots = (await ui.findAll({ type: 'Text', text: /^●/ })).map(dot => dot.props.color)
-    expect(dots).toEqual(surface === 'vscode' ? ['red', 'yellow'] : [])
+    // The jump row's counts are dotted in the groups' colors. VS Code, which finds no element
+    // to scroll to, has no jump row: its dots are the headings'.
+    expect(dots).toEqual(surface === 'vscode' ? ['red', 'yellow'] : ['error', 'warning'])
+    expect(await ui.find({ key: 'jumps' })).toEqual(surface === 'vscode' ? undefined : expect.anything())
     // VS Code draws the pane's title itself: there is no heading of the plugin's, Settings and Feedback, in the footer, still are.
     expect(await ui.find({ type: 'Text', text: /^Noticely/ })).toEqual(surface === 'vscode' ? undefined : expect.anything())
     // VS Code draws a Button as a chip with room of its own: no spaces about the label there.
@@ -1387,21 +1351,14 @@ test('off the terminal the groups flow at their own height and the pane scrolls 
     await ui.press({ key: 'group-high' })
     // In VS Code, which drops their colors, the arrows are dim.
     expect((await ui.find({ key: 'lower-1' }))?.props.dimColor).toBe(surface === 'vscode' ? true : undefined)
-    expect(await ui.find({ type: 'Text', text: /above/ })).toBeUndefined()
-    const before = passed
-    await scroll()
-    expect(passed).toBe(before + 1)
+    // The scrollbar's padding is the terminal's alone.
+    expect((await ui.find({ key: 'list' }))?.props.paddingRight).toBeUndefined()
     await ui.unmount()
   }
 
-  // Back on the terminal the groups keep their rows and scroll inside them.
+  // On the terminal a card has no room above and below its lines.
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
-  expect((await ui.find({ key: 'priority-high' }))?.props.height).toBe(20)
   expect((await ui.find({ key: 'issue-1' }))?.props.paddingY).toBeUndefined()
-  const before = passed
-  await scroll()
-  expect(passed).toBe(before)
-  expect(await ui.find({ type: 'Text', text: / ↑ 1 above/ })).toBeDefined()
   await ui.unmount()
 })
 

@@ -127,8 +127,6 @@ declare module 'claude-code' {
       project: string | null
       /** The issue whose ✕ was pressed once and now asks to confirm, if any. */
       deleting: number | null
-      /** Per open group, the first card it shows: each group scrolls on its own, under its heading. */
-      scrolled: Partial<Record<Priority, number>>
       /** The time a card's age is told from, `$.clock.now()` as read once each minute turned. */
       minute: number
       /** The version on main when it is newer than the one installed from the marketplace, for the pane's ↑ button; null otherwise. */

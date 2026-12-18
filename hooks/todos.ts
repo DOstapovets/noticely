@@ -69,7 +69,7 @@ export const parseTodos = (stdout: string) =>
     return [{ tag, file, line: Number(line), text: clip(said, LIMITS.title) }]
   })
 
-// The comments as cards in the pane's groups, in the order found: `arrange` puts the newest first.
+// The comments as cards in the pane's groups, in the order found: `groupIssues` puts the newest first.
 export const todoIssues = (found: Todo[]): Issue[] =>
   found.map((todo, i) => ({
     id: i + 1,
