@@ -6,7 +6,7 @@ import { MINUTE, session } from './context'
 import type { Api } from './context'
 import { GITHUB_MS, onGithub, refreshGithub } from './github'
 import { onGitlab, refreshGitlab } from './gitlab'
-import { arrange, cardColumnsOf, clip, count, firstCard, FOOT_ROWS, headRows, LIMITS, PRIORITIES, rank } from './layout'
+import { clip, count, LIMITS, PRIORITIES, rank } from './layout'
 import { renderPane, view } from './pane'
 import { offerSetup, startFeedback, startSetup, whereRun } from './sessions'
 import { addIssue, adoptOldStore, change, COLLAPSED_KEY, complete, load, loadProjects, migrate, SETTINGS_KEY, similar } from './store'
@@ -29,12 +29,8 @@ const UPDATE_CHECK_MS = 60 * 60_000
 const collapsed = atom({ plugin: 'noticely', key: 'collapsed' } as const, [])
 // The settings, the same in every project.
 const settings = atom({ plugin: 'noticely', key: 'settings' } as const, {})
-// The card whose ✕ asks to confirm, for this session only.
-const deleting = atom({ plugin: 'noticely', key: 'deleting' } as const, null)
 // The pane's tab, for this session only.
 const tab = atom({ plugin: 'noticely', key: 'tab' } as const, 'all')
-// Where each open group is scrolled to, for this session only.
-const scrolled = atom({ plugin: 'noticely', key: 'scrolled' } as const, {})
 // The time the cards' ages are told from, moved on once a minute: the pane redraws then, not on every tick.
 const minute = atom({ plugin: 'noticely', key: 'minute' } as const, 0)
 const AGE_MS = 10_000
@@ -416,38 +412,6 @@ export const register: Register = (on, options) => {
         <Text color={/^(Noted|Added to|Resolved) /.test(output) ? 'success' : 'warning'}>{`  ⎿  ${output}`}</Text>
       </Box>
     )
-  })
-
-  // The wheel, or the scroll keys, move the open group under the pointer (the
-  // first open one for the keys) a card at a time; the pane itself stays put.
-  // Elsewhere (VS Code, desktop, mobile), and on the list of projects, the groups
-  // flow and the pane scrolls whole.
-  on('ui.scroll', { component: 'Pane', requestId: PANE }, async ($, e, next) => {
-    const { hasTabs, current, opened, shown, kind } = await view($)
-
-    if (!session.paneOnTerminal || (current === 'projects' && !opened)) {
-      return next(e)
-    }
-
-    const open = arrange(
-      shown,
-      await read($, collapsed),
-      headRows(hasTabs, opened !== undefined),
-      e.bodyRows - FOOT_ROWS,
-      cardColumnsOf(session.paneColumns),
-      kind === 'own' ? await read($, deleting) : null,
-      await read($, minute),
-      kind,
-    ).filter(g => g.isOpen)
-    const row = e.pointer?.row
-    const target = row === undefined ? open[0] : open.find(g => row >= g.top && row < g.top + g.rows)
-
-    if (target && e.by !== 0) {
-      const key = target.priority.value
-      await update($, scrolled, was => ({ ...was, [key]: firstCard((was[key] ?? 0) + Math.sign(e.by), target.lastFirst) }))
-    }
-
-    return {}
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => renderPane($, e))

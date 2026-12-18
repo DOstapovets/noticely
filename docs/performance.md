@@ -37,7 +37,6 @@ runs, so one pause on a shared CI runner does not fail it.
 
 | Function | Laptop | Budget |
 | --- | --- | --- |
-| `arrange`, 100 cards at every field limit | 2 ms | 70 ms, growth < 8 |
 | `similar`, 1000 issues | 5 ms | 50 ms, growth < 8 |
 | `parseTodos`, 20,000 rows | 34 ms | 300 ms, growth < 8 |
 | `parseTodos`, a minified line with strings of tags | | growth < 8 |
@@ -75,10 +74,6 @@ A pass that learns nothing new writes nothing.
 - **The Projects tab reads each other project's list on every reload.** The
   store has no call that reads several keys at once. It only happens while that
   tab is open.
-- **`arrange` takes about 0.02 ms per card**, mostly `wrappedRows` over the
-  characters that fill a detail's three rows. The engine cuts the detail itself
-  (`maxLines`), so the rest of it is never wrapped. It is linear and fast enough
-  for any list the store can hold.
 
 ## Not checked
 

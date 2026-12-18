@@ -48,7 +48,7 @@ hooks/hooks.json                 Names the hooks module, hooks/register.tsx
 hooks/register.tsx               Wiring: session.start, the tools, /noticely, the ui hooks
 hooks/context.ts                 What the modules share for the session (`session`), Api, MINUTE
 hooks/store.ts                   The list and the folded groups in $.store: load, save, change, migrate
-hooks/layout.ts                  Pure layout and card text: arrange, cardRows, age, clip, LIMITS
+hooks/layout.ts                  Pure grouping and card text: groupIssues, age, clip, LIMITS
 hooks/github.ts                  GitHub through gh: filing an issue, reading statuses and pull requests in batches
 hooks/gitlab.ts                  GitLab through glab: the same for issues and merge requests, with github.ts's helpers
 hooks/sessions.ts                Background sessions through claude --bg: a fix, Feedback
@@ -92,13 +92,13 @@ each release's CHANGELOG against the code: `breaking` ones first.
 
 ### Older Claude Code
 
-`engines["claude-code"]` in `plugin.json` (`>=2.1.326`) is the oldest Claude Code
+`engines["claude-code"]` in `plugin.json` (`>=2.1.337`) is the oldest Claude Code
 the plugin runs on, and CI's `floor` job validates and tests on exactly that
 version. A Claude Code below it, from 2.1.323, installs the newest release whose
 range it fits, found by the `noticely--vX.Y.Z` tags `release-please.yml` adds. What
 an older build does with an API it lacks decides how to adopt one:
 
-- **An event name or an element prop** (`maxLines` before 2.1.326): the module, or
+- **An event name or an element prop** (`maxLines` before 2.1.326, `overflowY` before 2.1.337): the module, or
   the whole tree, is refused, and the pane draws nothing. Raise the range to the
   release that brought it, in the same commit.
 - **A method on `$`**: the module loads and the call throws a `TypeError`. Where the
@@ -114,7 +114,7 @@ the repository. The scripts are in `.claude/hooks/`:
   worktree instead (see below).
 
 The suite holds performance budgets too: how many `$.store` and `$.state` calls an
-action makes, and how the time of `arrange`, `similar` and `parseTodos` grows.
+action makes, and how the time of `similar` and `parseTodos` grows.
 [docs/performance.md](./docs/performance.md) lists them and why each one is set.
 
 A passing suite does not show how the pane looks. The test kit does not draw
@@ -142,8 +142,7 @@ and say in the PR that you did.
   and under `update` the newer version a toast last told of. The
   Projects tab reads every other `issues:` key.
 - `$.state`, which lasts for the session and is mirrored for drawing: the list, the resolved issues kept, the
-  folded groups, the settings, the tab, the comments `git grep` found in the code, the other projects' lists and the one open on their tab, the card that asks to confirm a delete, where each group is
-  scrolled, the minute a card's age is told from, and the newer version the footer offers. Each value is declared in
+  folded groups, the settings, the tab, the comments `git grep` found in the code, the other projects' lists and the one open on their tab, the card that asks to confirm a delete, the minute a card's age is told from, and the newer version the footer offers. Each value is declared in
   `types/index.d.ts`.
 
 What the runtime guarantees, as of Claude Code 2.1.323:
@@ -194,9 +193,6 @@ for lists kept per worktree before 0.4.
 - A bug gets a test that reproduces it, then the fix.
 - A change in behavior gets a test in `hooks/register.test.tsx` and a line in the README, or in the
   `docs/` page that covers it (the pane, the Code tab, GitHub and GitLab, ...).
-- The plugin cannot measure what it draws. Layout that depends on heights
-  (`cardRows`, `arrange`) is worked out from text, so a change to a card's content
-  must keep `cardRows` in step with it.
 
 ## Git and PR workflow
 

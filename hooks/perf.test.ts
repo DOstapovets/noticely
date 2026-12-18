@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import type { Issue } from '../types'
-import { arrange, LIMITS } from './layout'
+import { LIMITS } from './layout'
 import { similar } from './store'
 import { parseTodos } from './todos'
 
@@ -41,16 +41,6 @@ const full = (n: number): Issue[] =>
     createdAt: NOW - i * 60_000,
     priority: (['high', 'medium', 'low'] as const)[i % 3],
   }))
-
-test('the pane lays out a hundred full cards within a draw, and the time grows with the list, not its square', () => {
-  const list = full(100)
-  expect(best(() => arrange(list, [], 2, 40, 56, null, NOW))).toBeLessThan(70)
-  const make = (n: number) => {
-    const many = full(n)
-    return () => arrange(many, [], 2, 40, 56, null, NOW)
-  }
-  expect(growth(make, 100)).toBeLessThan(8)
-})
 
 test('near duplicates are found in a thousand issues at once, and the time grows with the list', () => {
   const list = full(1000)

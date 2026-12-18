@@ -9,14 +9,15 @@ with `/noticely`.
 
 Entries are grouped under **▾ High**, **▾ Medium** and **▾ Low**. Press
 a group's heading to fold it (`▸ High 2`) or open it again; a folded group keeps its
-place, so High stays on top. An open group takes the rows its cards need. When
-they do not all fit, a group that needs no more than an even share keeps what it needs and
-the rest share the remaining rows evenly. The pane itself never scrolls, so the group
-headings stay on screen: the wheel scrolls the cards of the group under the pointer, one
-card at a time, and the scroll keys the first open group; a group stops once its last card
-shows. A scrolled group says how
-many cards are above, `▾ High 5 ↑ 2 above`. Which groups are folded is remembered across
-sessions and projects.
+place, so High stays on top. Which groups are folded is remembered across sessions and
+projects.
+
+In the terminal the groups scroll as one list, with the wheel or the scroll keys, while
+the pane's title, the tabs and the footer stay put; a scrollbar shows on hover at the
+list's right edge. With two groups or more, a row above the list counts each one,
+`● High 3  ● Medium 5  ● Low 2`: press a count to scroll to that group, which opens
+first if it was folded. Each tab, and each project opened on the Projects tab, starts
+at the top of its list.
 
 ## Tabs
 
@@ -123,8 +124,8 @@ the same.
 ## Outside the terminal
 
 Outside the terminal (VS Code, the desktop app, the mobile app) each group takes
-the height its cards need and the pane scrolls as a whole, with a little more room
-inside each card. Where nothing is drawn on hover (VS Code, the mobile app), ▲ / ▼
+the height its cards need and the pane scrolls as a whole, the row of counts with it,
+with a little more room inside each card. Where nothing is drawn on hover (VS Code, the mobile app), ▲ / ▼
 always show. VS Code draws no colors inside a button, so there a group's heading is
 a colored dot beside its name, which is the part you press; the arrows and the tab
 not shown are dim; the cards stand in under the heading; and the pane's own heading
