@@ -148,10 +148,13 @@ async function openProject($: Api, root: string | null) {
 }
 
 // The jump row's press: a folded group opens, then the list scrolls to its heading.
-async function jumpTo($: Api, priority: Priority) {
+async function jumpTo($: Api, priority: Priority, surface: RenderSurface) {
   if ((await read($, collapsed)).includes(priority)) await toggleGroup($, priority)
-  // The heading's Button: the desktop finds a pressable element by its key, not a Box.
-  await scrollTo($, { in: PANE_ID, to: { key: `group-${priority}` }, block: 'start' })
+  // The terminal scrolls the list Box to the group's Box; there the heading's Button would
+  // scroll the whole pane, tabs and all. Elsewhere the surface finds a pressable element
+  // by its key, not a Box, so the Button it is.
+  const key = surface === 'terminal' ? `priority-${priority}` : `group-${priority}`
+  await scrollTo($, { in: PANE_ID, to: { key }, block: 'start' })
 }
 
 // Off the terminal, a card's padding above and below and the room between its
@@ -704,11 +707,11 @@ export async function renderPane($: Api, e: PaneRender) {
               plain
               dimColor
               label={`${labelOf(priority)} ${items.length}`}
-              onPress={() => jumpTo($, priority.value)}
+              onPress={press => jumpTo($, priority.value, press.surface)}
             />
           </Box>
         ) : (
-          <Button key={`jump-${priority.value}`} plain onPress={() => jumpTo($, priority.value)}>
+          <Button key={`jump-${priority.value}`} plain onPress={press => jumpTo($, priority.value, press.surface)}>
             <Text color={priority.color}>
               ● {labelOf(priority)} {items.length}
             </Text>
