@@ -1761,9 +1761,20 @@ test('outside a repository the list is the directory\'s', async ($, on) => {
 
 const SAVE_RULE = 'mcp__noticely__save_issue_rule'
 const RULE_BLOCK = 'noticelyRule'
+const USAGE_BLOCK = 'noticely'
 
 // The blocks the plugin adds to a conversation's context.
 const context = async ($: Engine) => (await $.prompt.context({ blocks: [] })).blocks
+
+test('every conversation is told how to use the tools, with no line in ~/.claude/CLAUDE.md', async ($, on) => {
+  const seen = engine(on)
+  await $.session.start(start('/proj/a'))
+  await seen.clock.settle()
+  const blocks = await context($)
+  expect(blocks.map(b => b.name)).toEqual([USAGE_BLOCK])
+  expect(blocks[0]?.text).toContain('`note_issue`')
+  expect(blocks[0]?.text).toContain('`resolve_issue`')
+})
 
 test('the first start in a repository offers an analysis once, which writes when to note an issue there', async ($, on) => {
   const seen = engine(on)
@@ -1824,7 +1835,7 @@ test('a saved rule goes into the context of the repository\'s sessions', async (
   const seen = engine(on)
   await $.session.start(start('/proj/a'))
   await seen.clock.settle()
-  expect(await context($)).toEqual([])
+  expect((await context($)).map(b => b.name)).toEqual([USAGE_BLOCK])
 
   const saved = await $.tool.call({ tool: SAVE_RULE, rule: '- Note a failing `make check` as high.' })
   expect(answer(saved)).toContain('Saved')
@@ -1833,14 +1844,13 @@ test('a saved rule goes into the context of the repository\'s sessions', async (
   await $.session.start(start('/proj/a'))
   await seen.clock.settle()
   const blocks = await context($)
-  expect(blocks).toHaveLength(1)
-  expect(blocks[0]?.name).toBe(RULE_BLOCK)
-  expect(blocks[0]?.text).toContain('- Note a failing `make check` as high.')
+  expect(blocks.map(b => b.name)).toEqual([USAGE_BLOCK, RULE_BLOCK])
+  expect(blocks[1]?.text).toContain('- Note a failing `make check` as high.')
 
   // Another project has none.
   await $.session.start(start('/proj/b'))
   await seen.clock.settle()
-  expect(await context($)).toEqual([])
+  expect((await context($)).map(b => b.name)).toEqual([USAGE_BLOCK])
 
   const long = await $.tool.call({ tool: SAVE_RULE, rule: 'r'.repeat(5000) })
   expect(answer(long)).toContain('cut to 4000 characters')
