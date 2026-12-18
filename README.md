@@ -31,16 +31,10 @@ claude plugin install noticely --marketplace DOstapovets/noticely
 In the desktop app, where `/plugin` does not run: click **+** next to the prompt box,
 then **Plugins**, **Add marketplace** with `DOstapovets/noticely`, then **Add plugin**.
 
-Then tell Claude to use it. The first session in each repository offers to work out
-a rule for that repository (see [Repository rule](docs/repository-rule.md)). For every
-project at once, add a rule like this to `~/.claude/CLAUDE.md`, otherwise the model
-tends to mention findings in its reply and move on:
-
-```md
-When you notice a problem outside the current task that you are not fixing now,
-record it with the `note_issue` tool and mention it in one line in your reply.
-Call `resolve_issue` once such an issue is fixed.
-```
+Nothing else to set up: Noticely tells every conversation to record what it notices
+outside the task with `note_issue`, and to call `resolve_issue` once it is fixed, so
+no line in `~/.claude/CLAUDE.md` is needed. The first session in each repository also
+offers to work out when to note an issue there (see [Repository rule](docs/repository-rule.md)).
 
 ## Updates
 

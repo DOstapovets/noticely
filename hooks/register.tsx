@@ -19,6 +19,12 @@ const NOTE = 'mcp__noticely__note_issue'
 const RESOLVE = 'mcp__noticely__resolve_issue'
 const SAVE_RULE = 'mcp__noticely__save_issue_rule'
 const RULE_LIMIT = 4000
+// Told to every conversation, so the tools get used without a line in ~/.claude/CLAUDE.md.
+const USAGE =
+  'When you notice a problem outside the current task that you are not fixing now ' +
+  '(a bug, a leaked secret, broken config, a failing check, stale docs), record it with the ' +
+  '`note_issue` tool and mention it in one line in your reply. Call `resolve_issue` once such ' +
+  'an issue is fixed. Steps of the current task are not issues.'
 // Another session of this project (a background one started from the pane)
 // may resolve issues; pick its changes up this often.
 const RELOAD_MS = 30_000
@@ -302,18 +308,21 @@ export const register: Register = (on, options) => {
     return { result: `Saved the rule${note}; sessions in this repository started from now on carry it.` }
   })
 
-  // The rule rides in the context of each conversation in the repository, once, as the instruction files do.
+  // How to use the tools, and the repository's rule if one was saved, ride in the context of
+  // each conversation, once, as the instruction files do.
   on('prompt.context', async (_, e, next) => {
     const ran = await next(e)
+    const usage = { name: 'noticely', text: `Noticely: ${USAGE}` }
 
     if (session.rule === undefined) {
-      return ran
+      return { ...ran, blocks: [...ran.blocks, usage] }
     }
 
     return {
       ...ran,
       blocks: [
         ...ran.blocks,
+        usage,
         { name: 'noticelyRule', text: `When to note an issue in this repository (Noticely):\n${session.rule}` },
       ],
     }
