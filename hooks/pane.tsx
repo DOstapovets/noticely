@@ -695,29 +695,16 @@ export async function renderPane($: Api, e: PaneRender) {
   }
 
   // Above the list, which scrolls under it: a count for each group, two or more, that jumps to it.
-  // In VS Code the color is a dot beside a dim Button, as on the headings.
-  const jumps = groups.length > 1 && (
-    <Box key="jumps" marginBottom={1} gap={2} flexShrink={0} {...(colorlessButtons ? { alignItems: 'center' as const } : {})}>
-      {groups.map(({ priority, items }) =>
-        colorlessButtons ? (
-          <Box key={`jump-row-${priority.value}`} alignItems="center">
-            <Text color={VSCODE_COLORS[priority.value]}>● </Text>
-            <Button
-              key={`jump-${priority.value}`}
-              plain
-              dimColor
-              label={`${labelOf(priority)} ${items.length}`}
-              onPress={press => jumpTo($, priority.value, press.surface)}
-            />
-          </Box>
-        ) : (
-          <Button key={`jump-${priority.value}`} plain onPress={press => jumpTo($, priority.value, press.surface)}>
-            <Text color={priority.color}>
-              ● {labelOf(priority)} {items.length}
-            </Text>
-          </Button>
-        ),
-      )}
+  // VS Code finds no element to scroll to, by any key, so it shows no counts.
+  const jumps = groups.length > 1 && e.surface !== 'vscode' && (
+    <Box key="jumps" marginBottom={1} gap={2} flexShrink={0}>
+      {groups.map(({ priority, items }) => (
+        <Button key={`jump-${priority.value}`} plain onPress={press => jumpTo($, priority.value, press.surface)}>
+          <Text color={priority.color}>
+            ● {labelOf(priority)} {items.length}
+          </Text>
+        </Button>
+      ))}
     </Box>
   )
 

@@ -1320,8 +1320,10 @@ test('off the terminal the groups flow at their own height and the pane scrolls 
     expect(heading?.text).toBe('▾ High 8')
     expect(heading?.props.dimColor).toBe(surface === 'vscode' ? true : undefined)
     const dots = (await ui.findAll({ type: 'Text', text: /^●/ })).map(dot => dot.props.color)
-    // The jump row's counts are dotted in the groups' colors on every surface, in VS Code beside a dim Button.
-    expect(dots).toEqual(surface === 'vscode' ? ['red', 'yellow', 'red', 'yellow'] : ['error', 'warning'])
+    // The jump row's counts are dotted in the groups' colors. VS Code, which finds no element
+    // to scroll to, has no jump row: its dots are the headings'.
+    expect(dots).toEqual(surface === 'vscode' ? ['red', 'yellow'] : ['error', 'warning'])
+    expect(await ui.find({ key: 'jumps' })).toEqual(surface === 'vscode' ? undefined : expect.anything())
     // VS Code draws the pane's title itself: there is no heading of the plugin's, Settings and Feedback, in the footer, still are.
     expect(await ui.find({ type: 'Text', text: /^Noticely/ })).toEqual(surface === 'vscode' ? undefined : expect.anything())
     // VS Code draws a Button as a chip with room of its own: no spaces about the label there.

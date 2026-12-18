@@ -125,7 +125,8 @@ the same.
 
 Outside the terminal (VS Code, the desktop app, the mobile app) each group takes
 the height its cards need and the pane scrolls as a whole, the row of counts with it,
-with a little more room inside each card. Where nothing is drawn on hover (VS Code, the mobile app), ▲ / ▼
+with a little more room inside each card. VS Code shows no row of counts: it cannot
+scroll the pane to a group. Where nothing is drawn on hover (VS Code, the mobile app), ▲ / ▼
 always show. VS Code draws no colors inside a button, so there a group's heading is
 a colored dot beside its name, which is the part you press; the arrows and the tab
 not shown are dim; the cards stand in under the heading; and the pane's own heading
