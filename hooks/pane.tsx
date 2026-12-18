@@ -150,7 +150,8 @@ async function openProject($: Api, root: string | null) {
 // The jump row's press: a folded group opens, then the list scrolls to its heading.
 async function jumpTo($: Api, priority: Priority) {
   if ((await read($, collapsed)).includes(priority)) await toggleGroup($, priority)
-  await scrollTo($, { to: { key: `priority-${priority}` }, block: 'start' })
+  // The heading's Button: the desktop finds a pressable element by its key, not a Box.
+  await scrollTo($, { in: PANE_ID, to: { key: `group-${priority}` }, block: 'start' })
 }
 
 // Off the terminal, a card's padding above and below and the room between its
