@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.31.0](https://github.com/DOstapovets/noticely/compare/v0.30.2...v0.31.0) (2026-12-18)
+
+
+### Features
+
+* **#69:** the pane scrolls as one list under a fixed row of group counts ([#72](https://github.com/DOstapovets/noticely/issues/72)) ([75dae5f](https://github.com/DOstapovets/noticely/commit/75dae5fcebd4a943ba01865f67d1ecca2193a68e))
+* every conversation is told how to use note_issue and resolve_issue ([#74](https://github.com/DOstapovets/noticely/issues/74)) ([a7b01af](https://github.com/DOstapovets/noticely/commit/a7b01af529ebad2f0479e7256edbd672ba314530))
+
 ## [0.30.2](https://github.com/DOstapovets/noticely/compare/v0.30.1...v0.30.2) (2026-12-07)
 
 
